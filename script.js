@@ -87,7 +87,7 @@ if(det){
   <p class="note">${p.exact?"Photo of this card family or model.":"Illustrative photo: it shows a different product."}</p></div>
   <div><h1>${p.n}</h1><p>${use}</p><p class="price">${egp(p.p)}</p><p class="${st[0]}">${st[1]}</p><button class="btn" data-add="${p.id}" ${p.s?"":"disabled"}>Add to cart</button></div></section>
   <h2>Specifications</h2><table>${rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table>
-  <h2>Visitor reviews</h2><div id="revs"></div><form id="revf"><label>Your name<input name="name" required></label><label>Rating<select name="rate"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label><label>Review<textarea name="text" required></textarea></label><button class="btn">Post review</button><p class="msg"></p></form>
+  <h2>Delivery and warranty</h2><details><summary>Delivery</summary><p>Cairo and Giza in 1 to 2 days, other governorates in 2 to 5 days.</p></details><details><summary>Warranty and returns</summary><p>24 months on new products. Used items: 14-day return.</p></details><h2>Visitor reviews</h2><div id="revs"></div><form id="revf"><label>Your name<input name="name" required></label><label>Rating<select name="rate"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label><label>Review<textarea name="text" required></textarea></label><button class="btn">Post review</button><p class="msg"></p></form>
   <h2>Similar products</h2><div class="grid">${PRODUCTS.filter(x=>x.b===p.b&&x.id!==p.id).sort((a,b)=>Math.abs(a.p-p.p)-Math.abs(b.p-p.p)).slice(0,4).map(card).join("")}</div>`;
   const key="ff_rev"+p.id, show=()=>{$("#revs").innerHTML=load(key,[]).map(r=>`<div class="row"><span><b>${clean(r.name)}</b>: ${clean(r.text)}</span><span>${"★".repeat(+r.rate)}</span></div>`).join("")||"<p>No reviews yet. Write the first one.</p>"};
   show();
@@ -101,3 +101,20 @@ if(c1){const c2=$("#c2"),g=PRODUCTS.filter(p=>p.cores);
   const run=()=>{const a=PRODUCTS[c1.value],b=PRODUCTS[c2.value];
     $("#ctable").innerHTML=`<table>${[["","n"],["Memory","m"],["Price (EGP)","p"],["Shader cores","cores"],["Bus (bit)","bus"],["Power (W)","w"],["Supply (W)","psu"],["Year","year"],["In stock","s"]].map(([l,k])=>`<tr><th>${l}</th><td>${a[k]}</td><td>${b[k]}</td></tr>`).join("")}</table><p class="note">Core counts from different brands cannot be compared directly.</p>`};
   c1.onchange=c2.onchange=run;run();}
+
+// photo fallback and lightbox
+document.addEventListener("error",e=>{const i=e.target;if(i.tagName==="IMG"&&!i.dataset.f){i.dataset.f=1;i.src="hero-gpu.svg"}},true);
+document.addEventListener("click",e=>{const t=e.target;
+  if(t.closest(".thumbs")&&t.tagName==="IMG")$("#big").src=t.src;
+  else if(t.matches(".gal img,#big")){const d=document.createElement("dialog");d.innerHTML=`<img src="${t.src}" alt="${t.alt}"><form method="dialog"><button class="btn">Close</button></form>`;document.body.append(d);d.onclose=()=>d.remove();d.showModal()}});
+if($("#build")){
+  const gpus=PRODUCTS.filter(p=>p.cores),opts=a=>a.map(p=>`<option value="${p.id}">${p.n} ${p.m}</option>`).join("");
+  const groups=[gpus.filter(p=>p.s),PRODUCTS.filter(p=>p.n.includes("Supply")),PRODUCTS.filter(p=>p.n.includes("Case"))];
+  $("#build").innerHTML=groups.map((g,i)=>`<label>${["Graphics card","Power supply","Case"][i]} <select>${opts(g)}</select></label>`).join("");
+  const S=$$("#build select"),upd=()=>{const [g,s,c]=[...S].map(x=>PRODUCTS[x.value]);
+    const need=Math.ceil((+g.w+250)*1.3/50)*50,have=parseInt(s.n.match(/\d+/)[0]);
+    $("#btotal").textContent="Total: "+egp(g.p+s.p+c.p);
+    $("#psu").textContent=`Suggested power supply: at least ${need}W. ${have>=need?"Your choice is enough.":"Choose a stronger one."}`;
+    $("#badd").dataset.add=g.id};
+  S.forEach(x=>x.onchange=upd);upd();
+}
